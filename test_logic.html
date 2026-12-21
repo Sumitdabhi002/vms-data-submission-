@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>VMS Logic Unit Tests</title>
+  <script src="app.js"></script>
+</head>
+<body style="font-family: monospace; padding: 20px; background: #111; color: #eee;">
+  <h2>Running VMS Cleaner Logic Tests...</h2>
+  <div id="results"></div>
+
+  <script>
+    const results = [];
+    function assert(name, condition, extra = "") {
+      if (condition) {
+        results.push(`<span style="color: #4ade80;">[PASS]</span> ${name}`);
+      } else {
+        results.push(`<span style="color: #f87171;">[FAIL]</span> ${name} - ${extra}`);
+      }
+    }
+
+    // 1. Rate Normalization Tests
+    const rateTests = [
+      { input: "$105k/yr", expected: 105000 },
+      { input: "105k/yr", expected: 105000 },
+      { input: "$105K/year", expected: 105000 },
+      { input: "105 K", expected: 105000 },
+      { input: "$105,000/year", expected: 105000 },
+      { input: 105000, expected: 105000 },
+      { input: "105000", expected: 105000 },
+      { input: "$55", expected: 55 },
+      { input: "55/hr", expected: 55 },
+      { input: 55, expected: 55 },
+      { input: null, expected: 0 },
+      { input: "", expected: 0 },
+      { input: "no", expected: 0 },
+      { input: "No", expected: 0 },
+      { input: "NO", expected: 0 },
+      { input: "  no  ", expected: 0 },
+      { input: "TBD", expectedSuccess: false },
+      { input: "50-60", expectedSuccess: false }
+    ];
+
+    rateTests.forEach(t => {
+      const res = normalizeRate(t.input);
+      if (t.expectedSuccess === false) {
+        assert(`normalizeRate('${t.input}') ambiguous handled`, !res.success);
+      } else {
+        assert(`normalizeRate('${t.input}') -> ${t.expected}`, res.success && res.value === t.expected, `got ${res.value}`);
+      }
+    });
+
+    // 2. Name Normalization Tests
+    assert("normalizeName('  Fenil  Dave ') -> 'fenil dave'", normalizeName("  Fenil  Dave ") === "fenil dave");
+    assert("normalizeName('KHUSHBU PATEL') -> 'khushbu patel'", normalizeName("KHUSHBU PATEL") === "khushbu patel");
+
+    // 3. Bulk Paste Parser Tests
+    const pasteSample = "Fenil Dave -> fenil.dave@technmanconsulting.com\nUrvashi, urvashi@technmanconsulting.com\nKhushbu Patel\tkhushbu.patel@technmanconsulting.com";
+    const parsed = parseBulkPasteText(pasteSample);
+    assert("parseBulkPasteText correctly parses 3 entries", parsed.length === 3);
+    assert("parseBulkPasteText parses arrow format", parsed[0].name === "Fenil Dave" && parsed[0].email === "fenil.dave@technmanconsulting.com");
+    assert("parseBulkPasteText parses comma format", parsed[1].name === "Urvashi" && parsed[1].email === "urvashi@technmanconsulting.com");
+    assert("parseBulkPasteText parses tab format", parsed[2].name === "Khushbu Patel" && parsed[2].email === "khushbu.patel@technmanconsulting.com");
+
+    document.getElementById("results").innerHTML = results.join("<br>");
+    window.allTestsPassed = results.every(r => r.includes("[PASS]"));
+    console.log("ALL TESTS STATUS:", window.allTestsPassed ? "PASSED" : "FAILED");
+  </script>
+</body>
+</html>

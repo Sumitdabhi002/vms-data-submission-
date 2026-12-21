@@ -1,0 +1,18 @@
+{
+  "marketers": [
+    {
+      "name": "Fenil Dave",
+      "email": "fenil.dave@technmanconsulting.com"
+    },
+    {
+      "name": "Urvashi",
+      "email": "urvashi@technmanconsulting.com"
+    }
+  ],
+  "consultants": [
+    {
+      "name": "Khushbu Patel",
+      "email": "khushbu.patel@technmanconsulting.com"
+    }
+  ]
+}

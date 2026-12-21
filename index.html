@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VMS Submissions Data Cleanser</title>
+  <meta name="description" content="Automated Excel data cleaning tool for VMS employee submission records with strict 4-column write whitelist and cell-by-cell verification." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <!-- ExcelJS for reading/writing .xlsx with 100% formatting/style preservation -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script>
+    if (!window.ExcelJS) {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"><\/script>');
+    }
+  </script>
+</head>
+<body>
+  <div class="app-background">
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+  </div>
+
+  <div class="container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="logo-badge">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1 class="app-title">VMS Submissions Data Cleanser</h1>
+          <p class="app-subtitle">Automated, audit-verified data cleaner & normalizer for employee submission records</p>
+        </div>
+      </div>
+      
+      <div class="header-badges" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+        <div class="whitelist-badge" id="backend-status-badge" style="background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.35); color: #a5b4fc;">
+          <span class="pulse-dot" style="background-color: #818cf8; box-shadow: 0 0 8px #818cf8;"></span>
+          <span id="backend-status-text">Engine: FastAPI Ready</span>
+        </div>
+        <div class="whitelist-badge" title="Protected: Only these 4 columns can ever be modified">
+          <span class="pulse-dot"></span>
+          <span>STRICT WHITELIST: 4 Columns Protected</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Strict Protection Banner -->
+    <div class="protection-banner">
+      <div class="protection-icon">🛡️</div>
+      <div class="protection-content">
+        <strong>Strict Data Protection Guarantee:</strong>
+        <span>Edits are strictly limited to <code>Marketer Email</code>, <code>Consultant Email</code>, <code>Employer</code> (Technman), and <code>Rate</code> (Integer). Every other column, formula, date, and formatting is 100% preserved and verified cell-by-cell before saving.</span>
+      </div>
+    </div>
+
+    <!-- Main Grid: Left Mappings, Right Upload & Process -->
+    <div class="main-grid">
+      
+      <!-- Card 1: Mapping Manager -->
+      <section class="card mapping-card" id="mapping-section">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="step-badge">1</div>
+            <h2>Email Mappings Manager</h2>
+          </div>
+          <div class="mapping-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-mappings" title="Export mappings as JSON">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export
+            </button>
+            <label class="btn btn-secondary btn-sm file-upload-label" title="Import mappings JSON">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Import
+              <input type="file" id="import-mappings-input" accept=".json" style="display:none;" />
+            </label>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-mappings" title="Reset mappings">Reset</button>
+          </div>
+        </div>
+
+        <p class="section-description">
+          Add or paste your name-to-email lists. Changes are automatically saved in your browser for future uploads.
+        </p>
+
+        <!-- Search Mappings -->
+        <div class="mapping-search-wrapper">
+          <svg class="mapping-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="input-mapping-search" class="mapping-search-input" placeholder="Search marketers or consultants by name or email..." autocomplete="off" />
+          <button type="button" id="btn-clear-search" class="mapping-search-clear" title="Clear search" style="display: none;">&times;</button>
+        </div>
+
+        <!-- Mapping Tabs -->
+        <div class="tabs-nav">
+          <button type="button" class="tab-btn active" id="tab-marketers" data-tab="marketers-panel">
+            Marketer Emails <span class="tab-count" id="marketer-count-badge">0</span>
+          </button>
+          <button type="button" class="tab-btn" id="tab-consultants" data-tab="consultants-panel">
+            Consultant Emails <span class="tab-count" id="consultant-count-badge">0</span>
+          </button>
+          <button type="button" class="tab-btn" id="tab-paste" data-tab="paste-panel">
+            ⚡ Quick Bulk Paste
+          </button>
+        </div>
+
+        <!-- Tab 1: Marketers Panel -->
+        <div class="tab-panel active" id="marketers-panel">
+          <form id="form-add-marketer" class="add-entry-row">
+            <input type="text" id="input-marketer-name" placeholder="Marketer Name (e.g., Fenil Dave)" required />
+            <input type="email" id="input-marketer-email" placeholder="email@technmanconsulting.com" required />
+            <button type="submit" class="btn btn-primary btn-sm">Add</button>
+          </form>
+          <div class="table-scroll-container">
+            <table class="data-table" id="table-marketers">
+              <thead>
+                <tr>
+                  <th>Marketer Name</th>
+                  <th>Email Address</th>
+                  <th style="width: 50px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-marketers">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 2: Consultants Panel -->
+        <div class="tab-panel" id="consultants-panel">
+          <form id="form-add-consultant" class="add-entry-row">
+            <input type="text" id="input-consultant-name" placeholder="Consultant Name (e.g., Khushbu Patel)" required />
+            <input type="email" id="input-consultant-email" placeholder="email@technmanconsulting.com" required />
+            <button type="submit" class="btn btn-primary btn-sm">Add</button>
+          </form>
+          <div class="table-scroll-container">
+            <table class="data-table" id="table-consultants">
+              <thead>
+                <tr>
+                  <th>Consultant Name</th>
+                  <th>Email Address</th>
+                  <th style="width: 50px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-consultants">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 3: Quick Bulk Paste Panel -->
+        <div class="tab-panel" id="paste-panel">
+          <div class="paste-guidelines">
+            <span>Paste lines in any of these formats:</span>
+            <code>Name -> email@domain.com</code> or <code>Name, email@domain.com</code> or <code>Name [tab] email</code>
+          </div>
+          <div class="paste-target-selector">
+            <label><input type="radio" name="paste-target" value="marketer" checked /> Add to Marketers</label>
+            <label><input type="radio" name="paste-target" value="consultant" /> Add to Consultants</label>
+          </div>
+          <textarea id="bulk-paste-textarea" rows="6" placeholder="Example:
+Fenil Dave -> fenil.dave@technmanconsulting.com
+Urvashi -> urvashi@technmanconsulting.com
+Khushbu Patel -> khushbu.patel@technmanconsulting.com"></textarea>
+          <div class="paste-actions">
+            <button type="button" class="btn btn-primary" id="btn-process-paste">Parse and Add Mappings</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Card 2: File Upload & Processing -->
+      <section class="card upload-card" id="upload-section">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="step-badge">2</div>
+            <h2>Upload Excel Submissions</h2>
+          </div>
+        </div>
+
+        <p class="section-description">
+          Drop your submissions <code>.xlsx</code> file here. The original file will remain completely untouched.
+          <span style="display:block; margin-top:0.4rem;">
+            📥 Don't have a file? <a href="/api/sample" id="link-sample-download" style="color:#818cf8; text-decoration:underline;" download>Download sample test file</a> — covers all rate formats, empty cells, and 'no' rate cases.
+          </span>
+        </p>
+
+        <!-- Drag & Drop Zone -->
+        <div class="drop-zone" id="drop-zone">
+          <input type="file" id="file-input" accept=".xlsx, .xls" style="display:none;" />
+          <div class="drop-zone-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <div class="drop-zone-text">
+            <span class="drop-main-text">Drag & drop your Excel file here</span>
+            <span class="drop-sub-text">or <button type="button" class="btn-link" id="btn-browse">browse files</button> (.xlsx, .xls)</span>
+          </div>
+        </div>
+
+        <!-- File Loaded Info -->
+        <div class="file-info-box" id="file-info-box" style="display: none;">
+          <div class="file-details">
+            <div class="file-icon">📊</div>
+            <div>
+              <div class="file-name" id="file-name">filename.xlsx</div>
+              <div class="file-meta" id="file-meta">0 KB • 0 sheets</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-remove-file">Change</button>
+        </div>
+
+        <!-- Sheet Selector (if multiple sheets) -->
+        <div class="form-group" id="sheet-select-group" style="display: none; margin-top: 1rem;">
+          <label for="sheet-select" class="form-label">Active Sheet to Clean:</label>
+          <select id="sheet-select" class="form-control"></select>
+        </div>
+
+        <!-- Column Detection Confirmation -->
+        <div class="column-detection-box" id="column-detection-box" style="display: none;">
+          <div class="detection-header">
+            <strong>Target Columns Detection:</strong>
+          </div>
+          <div class="detection-tags" id="detection-tags">
+            <!-- Badges for Marketer Email, Consultant Email, Employer, Rate -->
+          </div>
+        </div>
+
+        <!-- Process Button -->
+        <div class="action-row" style="margin-top: 1.5rem;">
+          <button type="button" class="btn btn-success btn-lg btn-block" id="btn-start-clean" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Clean & Verify Submissions
+          </button>
+        </div>
+
+        <!-- Processing Status & Progress -->
+        <div class="processing-box" id="processing-box" style="display: none;">
+          <div class="progress-bar-container">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+          <div class="processing-status-text" id="processing-status-text">Processing records...</div>
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- Results & Audit Section (Initially Hidden) -->
+    <section class="card results-card" id="results-section" style="display: none;">
+      <div class="card-header">
+        <div class="card-title-group">
+          <div class="step-badge step-success">✓</div>
+          <h2>Processing Summary & Integrity Report</h2>
+        </div>
+        <div class="download-group">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-download-file">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download Cleaned Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Verification Banner -->
+      <div class="integrity-verified-banner" id="integrity-banner">
+        <div class="banner-icon">✅</div>
+        <div>
+          <strong>Strict Protection Verification: PASSED</strong>
+          <p id="integrity-details">Every cell outside the 4 whitelisted columns has been verified to be 100% identical to the original file.</p>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-total-rows">0</div>
+          <div class="stat-label">Total Rows Processed</div>
+        </div>
+        <div class="stat-card stat-accent">
+          <div class="stat-value" id="stat-marketer-emails">0</div>
+          <div class="stat-label">Marketer Emails Updated</div>
+        </div>
+        <div class="stat-card stat-accent">
+          <div class="stat-value" id="stat-consultant-emails">0</div>
+          <div class="stat-label">Consultant Emails Updated</div>
+        </div>
+        <div class="stat-card stat-accent">
+          <div class="stat-value" id="stat-employer-updated">0</div>
+          <div class="stat-label">Employer Values Set ('Technman')</div>
+        </div>
+        <div class="stat-card stat-accent">
+          <div class="stat-value" id="stat-rates-normalized">0</div>
+          <div class="stat-label">Rates Normalized to Integer</div>
+        </div>
+        <div class="stat-card stat-warning">
+          <div class="stat-value" id="stat-unmatched-total">0</div>
+          <div class="stat-label">Unmatched / Ambiguous Items</div>
+        </div>
+        <div class="stat-card stat-danger">
+          <div class="stat-value" id="stat-date-warnings">0</div>
+          <div class="stat-label">Date Warnings (Need Review)</div>
+        </div>
+      </div>
+
+      <!-- Detail Audit Tabs -->
+      <div class="tabs-nav" style="margin-top: 2rem;">
+        <button type="button" class="tab-btn active" data-audit-tab="diff-panel">
+          Modified Records Preview
+        </button>
+        <button type="button" class="tab-btn" data-audit-tab="unmatched-marketers-panel">
+          Unmatched Marketers (<span id="unmatched-marketer-badge">0</span>)
+        </button>
+        <button type="button" class="tab-btn" data-audit-tab="unmatched-consultants-panel">
+          Unmatched Consultants (<span id="unmatched-consultant-badge">0</span>)
+        </button>
+        <button type="button" class="tab-btn" data-audit-tab="unconverted-rates-panel">
+          Ambiguous / Unchanged Rates (<span id="unconverted-rate-badge">0</span>)
+        </button>
+        <button type="button" class="tab-btn" data-audit-tab="date-warnings-panel" style="color:#f87171;">
+          ⚠ Date Warnings (<span id="date-warning-badge">0</span>)
+        </button>
+      </div>
+
+      <!-- Audit Panel 1: Diff Preview -->
+      <div class="audit-panel active" id="diff-panel">
+        <div class="table-scroll-container" style="max-height: 380px;">
+          <table class="data-table diff-table">
+            <thead>
+              <tr>
+                <th>Row #</th>
+                <th>Marketer Name</th>
+                <th>Marketer Email (New)</th>
+                <th>Consultant Name</th>
+                <th>Consultant Email (New)</th>
+                <th>Employer (New)</th>
+                <th>Original Rate</th>
+                <th>Normalized Rate</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-diff-preview">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Audit Panel 2: Unmatched Marketers -->
+      <div class="audit-panel" id="unmatched-marketers-panel">
+        <div class="table-scroll-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Row #</th>
+                <th>Marketer Name in Sheet</th>
+                <th>Status</th>
+                <th>Action Taken</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-unmatched-marketers">
+              <!-- Populated if any -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Audit Panel 3: Unmatched Consultants -->
+      <div class="audit-panel" id="unmatched-consultants-panel">
+        <div class="table-scroll-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Row #</th>
+                <th>Consultant Name in Sheet</th>
+                <th>Status</th>
+                <th>Action Taken</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-unmatched-consultants">
+              <!-- Populated if any -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Audit Panel 4: Ambiguous / Unchanged Rates -->
+      <div class="audit-panel" id="unconverted-rates-panel">
+        <div class="table-scroll-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Row #</th>
+                <th>Original Rate Value</th>
+                <th>Reason</th>
+                <th>Action Taken</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-unconverted-rates">
+              <!-- Populated if any -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Audit Panel 5: Date Warnings -->
+      <div class="audit-panel" id="date-warnings-panel">
+        <div style="padding: 0.75rem 1rem; background: rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:8px; margin-bottom:1rem; font-size:0.85rem; color:#fca5a5;">
+          <strong>⚠ Read-Only Date Check</strong> — Dates are <strong>never modified</strong>. Rows listed here need manual correction in the original file before re-processing.
+          <br>Expected range: <strong id="date-range-label">computing…</strong>
+        </div>
+        <div class="table-scroll-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Row #</th>
+                <th>Date Value Found</th>
+                <th>Issue</th>
+                <th>Action Required</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-date-warnings">
+              <!-- Populated if any -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div>VMS Submissions Data Cleanser • Ready for re-use anytime</div>
+      <div class="footer-links">
+        <a href="javascript:void(0)" id="link-show-instructions">View Protection Rules & Examples</a>
+      </div>
+    </footer>
+
+    <!-- Instructions Modal -->
+    <div class="modal-backdrop" id="modal-instructions" style="display: none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>VMS Cleaning Rules & Logic Reference</h3>
+          <button type="button" class="btn-close" id="btn-close-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <h4>1. Marketer Email</h4>
+          <p>Matched case-insensitively with trimmed spaces from your Marketer mapping. If unmatched, the existing cell is untouched.</p>
+
+          <h4>2. Consultant Email</h4>
+          <p>Matched case-insensitively with trimmed spaces from your Consultant mapping. If unmatched, the existing cell is untouched.</p>
+
+          <h4>3. Employer</h4>
+          <p>Strictly populated as <code>Technman</code> for all rows with employee submissions.</p>
+
+          <h4>4. Rate Normalization Examples</h4>
+          <ul>
+            <li><code>$105k/yr</code> &rarr; <code>105000</code> (Excel integer)</li>
+            <li><code>105k/yr</code> &rarr; <code>105000</code></li>
+            <li><code>$105K/year</code> &rarr; <code>105000</code></li>
+            <li><code>105 K</code> &rarr; <code>105000</code></li>
+            <li><code>$105,000/year</code> &rarr; <code>105000</code></li>
+            <li><code>$55</code> &rarr; <code>55</code></li>
+            <li><code>55/hr</code> &rarr; <code>55</code></li>
+            <li>Empty cells or written as <code>no</code> &rarr; <code>0</code> (Excel integer)</li>
+            <li>Ambiguous rates (e.g. <code>TBD</code>, <code>50-60</code>) stay untouched and are reported.</li>
+          </ul>
+
+          <h4>5. Strict Non-Modification Guarantee</h4>
+          <p>All other 25+ columns (Serial Number, Employee Name, Team Leader, Submission Date, Technology, Module, Job Title, Location, Vendor Info, Interview comments, etc.) are strictly read-only and verified cell-by-cell.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="app.js?v=9"></script>
+</body>
+</html>

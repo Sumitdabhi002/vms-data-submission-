@@ -1,0 +1,50 @@
+{
+  "app.js": {
+    "mtime": 1794498027.714147,
+    "seen": 1794498225.8410342,
+    "ast_hash": "3c3936ac7110ca608cb769e172d5ae45",
+    "semantic_hash": "3c3936ac7110ca608cb769e172d5ae45"
+  },
+  "clean_vms.py": {
+    "mtime": 1790084521.786677,
+    "seen": 1794498225.8410342,
+    "ast_hash": "6fa8489dbbfd1653ef4537b96baa3f19",
+    "semantic_hash": "6fa8489dbbfd1653ef4537b96baa3f19"
+  },
+  "cleaner_engine.py": {
+    "mtime": 1790086585.1645942,
+    "seen": 1794498225.8410342,
+    "ast_hash": "5a59954fb2c456efcc87f89a7c238500",
+    "semantic_hash": "5a59954fb2c456efcc87f89a7c238500"
+  },
+  "generate_sample.py": {
+    "mtime": 1790085073.1352015,
+    "seen": 1794498225.8410342,
+    "ast_hash": "b1f9f8eafaa2909a6090dc12ca2fe713",
+    "semantic_hash": "b1f9f8eafaa2909a6090dc12ca2fe713"
+  },
+  "main.py": {
+    "mtime": 1790085610.021589,
+    "seen": 1794498225.8410342,
+    "ast_hash": "e3c4bd70c836779c81b954e4abbe2d8f",
+    "semantic_hash": "e3c4bd70c836779c81b954e4abbe2d8f"
+  },
+  "mappings.json": {
+    "mtime": 1793307415.818337,
+    "seen": 1794498225.8410342,
+    "ast_hash": "8c721ad383c00eb272cf2d07b6274b5f",
+    "semantic_hash": "8c721ad383c00eb272cf2d07b6274b5f"
+  },
+  "mappings.sample.json": {
+    "mtime": 1790024688.7551389,
+    "seen": 1794498225.8410342,
+    "ast_hash": "395fc00a6d40523f7859140c99570c99",
+    "semantic_hash": "395fc00a6d40523f7859140c99570c99"
+  },
+  "test_fastapi_server.py": {
+    "mtime": 1790083727.7406156,
+    "seen": 1794498225.8410342,
+    "ast_hash": "b9fbb33ec873eea35aac7db6515072b5",
+    "semantic_hash": "b9fbb33ec873eea35aac7db6515072b5"
+  }
+}
